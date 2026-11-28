@@ -1,48 +1,129 @@
-# ODEDSVR ModStats
+# ODEDSVR ModStats v5
 
-A static GitHub Pages dashboard + a Cloudflare Worker/D1 collector. Designed for only the `odedsvr` channel with moderators discovered dynamically from chat badges. The collector stores message timestamps and counts (not message text), observed role changes, and reported moderation events. Ordinary viewers' messages are not stored. Non-owner moderation actions are retained until the actor is detected as a moderator, then become visible in the dashboard. Dashboard reads require a private key. Collection does not depend on an open browser or PC.
+דשבורד למודים של ODEDSVR בעיצוב כהה וירוק, עם איסוף בענן באמצעות Cloudflare Worker ו־D1.
 
-## התקנה (פעם אחת)
+## לבדוק את העיצוב עכשיו
 
-1. העלה את **תוכן** התיקייה לריפו חדש ב-GitHub (לא את קובץ ה-ZIP עצמו). Settings → Pages → Deploy from a branch → main / root. הדשבורד יעלה, אך עדיין לא יאסוף נתונים.
-2. התקן Node.js 20 ומעלה. פתח טרמינל בתוך התיקייה. התחבר לחשבון Cloudflare והקם D1:
+1. חלץ את כל ה־ZIP לתיקייה.
+2. פתח את `index.html` בדפדפן.
+3. לחץ **Open design preview**. לא צריך שרת, קוד גישה או התקנה בשביל לבדוק את העיצוב.
+
+הדוגמה מסומנת לכל אורכה **SYNTHETIC PREVIEW**. השמות, המספרים והאירועים בה בדויים. היא נפרדת מהנתונים האמיתיים ואינה נשלחת למסד. אפשר לבדוק פילטרים, גרפים, פרופילים, פרדיקשנים, הצמדות, היסטוריות ויצוא CSV. מצב הדוגמה אינו הוכחה לאיסוף חי.
+
+## מה נוסף
+
+- סטטיסטיקות של מודים בלבד: הודעות, באנים וטיימאאוטים, Kick emotes ואימוג׳י Unicode.
+- באנים וטיימאאוטים יחד כברירת מחדל, עם אפשרות להציג כל אחד בנפרד.
+- צירים עם שנתות עגולות, ללא מספר מודפס בסוף העמודה. המספר המדויק מופיע בריחוף, בפוקוס מקלדת וב־aria-label.
+- דירוג מי כתב הכי הרבה ומי שלח הכי הרבה אימוטים. כל הופעה נספרת, גם כמה אימוטים באותה הודעה; תווי משפחה/דגלים נספרים כאימוג׳י אחד.
+- דירוג האימוטים הנפוצים של המודים, קווים יומיים להשוואת המודים, גרף שעות ומפת פעילות יומית.
+- פילטרים משותפים: היום, 7/30 ימים, חודש נוכחי, טווח מותאם, מוד מסוים, נוכחיים/לשעבר/כולם.
+- פרופיל לכל מוד עם ספירות וגרף אישי, ספריית מודים, Unmod History ונתונים קודמים שנשמרים.
+- טבלאות ונתיב קליטה לפרדיקשנים, הצמדות, סקרים, קטגוריות, כותרות, מחיקות, מצבי צ׳אט, unban, הסרת timeout, מילים חסומות, תגמולים ו־hosts/raids. **לפעולות אלה צריך מקור audit מורשה — קרא את ההבחנה הבאה.**
+- פרדיקשן/סקר: פתיחה, נעילה/סגירה, תוצאות/ביטול, מי ביצע, אפשרויות, נקודות/הצבעות אם נמסרו, וחלון ציר זמן. הפעולות מוצגות כאירועים, כך שגם מי פתר פרדיקשן נבדל ממי פתח אותו.
+- הצמדות: מחבר ההודעה, תוכן, מי הצמיד/הסיר וזמן. מופיע רק המידע שמסר המקור.
+- חיפוש, עימוד בצד השרת, יצוא CSV של העמוד ויצוא טבלת המודים. המפתח הסודי נשאר בזיכרון הדף בלבד ונמחק ביציאה/רענון.
+
+## מה באמת יכול להתמלא אוטומטית
+
+| מידע | מקור בחבילה | מה נדרש |
+|---|---|---|
+| הודעות, תגים, הסרת/החזרת מוד שנצפתה, אימוטים ואימוג׳י | `chat.message.sent` | חיבור webhook קיים + פריסת v5 |
+| באנים וטיימאאוטים, מי ביצע, יעד ומשך | `moderation.banned` | חיבור webhook קיים |
+| כותרת/קטגוריה ללא שם העורך | `livestream.metadata.updated` | להריץ מחדש את סקריפט ההרשמה |
+| סטטוס שידור אחרון שדווח | `livestream.status.updated` | להריץ מחדש את סקריפט ההרשמה |
+| פרדיקשנים, הצמדות, סקרים, שם עורך הקטגוריה וכל פעולות audit הנוספות | `/ingest/audit` + סקריפט העברה | **מקור audit אמיתי ומורשה שכולל את מי שביצע את הפעולה; עדיין לא מחובר** |
+
+בתיעוד הציבורי של Kick שנבדק ב־28.11.2026 אין webhook לפרדיקשנים/סקרים/הצמדות/מחיקות/מצבי צ׳אט/הסרת באן; webhook של קטגוריה/כותרת אינו מכיל את זהות העורך. חיבור מוד רגיל או יצירת client secret לבדם לא מוסיפים שדות חסרים.
+
+**החבילה כוללת את המסכים, האחסון, הדירוגים, ציר הזמן ו־API מאובטח לקליטה; היא אינה כוללת חיבור אוטומטי מוכח ל־Mod Actions Feed הפרטי של Kick.** כדי להשלים אותו צריך גישה מורשית לנתוני ה־audit של הערוץ או export/שירות/בוט שמספק אותם. יש לזהות ולבדוק מקור כזה לפני שאפשר להבטיח שהוא מספק כל פעולה. הרשאת מוד של המשתמש לבדה אינה מבטיחה API שמיש. לא מנחשים שמות ולא מייחסים קטגוריה למוד האחרון שכתב.
+
+איסוף הודעות ובאנים בענן ממשיך כשהמחשב כבוי. כדי שגם מקור audit נוסף יפעל כשהמחשב כבוי, גם המקור וה־relay צריכים לפעול בשירות ענן מתאים; אין בחבילה פתרון שמסתמך על השארת לשונית פתוחה. לא מייבאים את בסיס הנתונים של KickLogz ולא משחזרים היסטוריה שלא נאספה.
+
+## שדרוג התקנת v4 קיימת — בלי איפוס
+
+אין לפרוס עדיין אם אתה רק בודק את העיצוב. לאחר בחירת הגרסה:
+
+1. שמור את `name`, `database_name` ו־`database_id` מה־`wrangler.toml` הפעיל. בחבילה נשאר שם ההתקנה המקורי `odedsvr-modstats-v2`; אין ליצור מסד חדש לצורך השדרוג. בצע גיבוי D1 לפני השינוי:
    ```sh
-   npx wrangler login
-   npx wrangler d1 create odedsvr-modstats-v2
+   npx wrangler d1 export odedsvr-modstats-v2 --remote --output=backup-before-v5.sql
    ```
-3. העתק את `database_id` שקיבלת לתוך `wrangler.toml` במקום `REPLACE_WITH_DATABASE_ID`. הערוץ קבוע ל-ODEDSVR. השאר את אזור הזמן Asia/Jerusalem אם רצוי.
+   אם אצלך למסד יש שם אחר, החלף אותו בכל הפקודות. אין להעלות את הגיבוי לריפו.
+2. הרץ **רק את המיגרציה הנוספת** במסד הקיים:
    ```sh
-   npx wrangler d1 execute odedsvr-modstats-v2 --remote --file=worker/schema.sql
+   npx wrangler d1 execute odedsvr-modstats-v2 --remote --file=worker/migrations/0005_analytics.sql
    npx wrangler deploy
-   npx wrangler secret put READ_KEY
    ```
-   הזן את קוד הכניסה שבחרת כאשר הפקודה מבקשת ערך. אין לכתוב את הקוד בקבצי GitHub. רצוי לבחור קוד ארוך וחזק (לא סיסמת Kick). שמור את כתובת ה-Worker שהתקבלה. אפשר להחליף `ALLOWED_ORIGIN` לכתובת המקור של GitHub Pages (למשל `https://username.github.io`) ואז לפרוס שוב. אימות המפתח נדרש גם כשהערך `*`.
-4. ב-Kick: Settings → Developer → Create App. אם נדרשת הרשאה/אימות חשבון, יש להשלים אותם. הפעל Enable Webhooks והגדר Webhook URL לכתובת ה-Worker בתוספת `/webhook`, למשל `https://odedsvr-modstats-v2.example.workers.dev/webhook`. שמור. קבל Client ID ו-Client Secret.
-5. ב-PowerShell באותה תיקייה, הכנס את פרטי האפליקציה **רק אצלך במחשב**, לא לגיטהאב:
-   ```powershell
-   $env:KICK_CLIENT_ID='YOUR_CLIENT_ID'
-   $env:KICK_CLIENT_SECRET='YOUR_CLIENT_SECRET'
-   node scripts/subscribe.mjs
-   Remove-Item Env:KICK_CLIENT_ID,Env:KICK_CLIENT_SECRET
-   ```
-   הסקריפט מבקש app access token, מאתר את הערוץ ונרשם לאירועי `chat.message.sent` ו-`moderation.banned`. במקרה של סירוב/הרשאות, בדוק את הגדרות אפליקציית Kick ודרישות API; ייתכן שתידרש הרשאה מהסטרימר. אין להדליף את המפתח הסודי. ודא ששני האירועים נרשמו ושמתקבלים בפועל.
-6. לאחר פריסת ה-Worker, ערוך את `index.html` בגיטהאב: חפש `const DEFAULT_WORKER_URL = '';` והדבק בין הגרשיים את כתובת ה-Worker הציבורית שהתקבלה. שמור (Commit changes). במסך הכניסה יופיע רק שדה קוד הגישה. הזן את קוד READ_KEY שהוגדר ב-Cloudflare. הקוד הסודי אינו נשמר בקוד האתר. לחיצה על Log out או רענון מחייבת כניסה מחדש. הנתונים מתרעננים כל 30 שניות. לפני הגדרת הכתובת תופיע הודעה שההתקנה עדיין לא הושלמה.
+   הסקריפט מוסיף טבלאות ואינו מוחק מודים, הודעות, פעולות או היסטוריות. אפשר להריצו שוב. אל תחליף שם מסד/Worker ואל תמחק את הישן.
+3. ב־`config.js`, הכנס את **כתובת ה־Worker הציבורית הישנה** ב־`workerUrl`. ב־v4 הכתובת היתה ב־`DEFAULT_WORKER_URL` בתוך `index.html`. הקוד שב־ZIP המקורי ריק, לכן לא ניתן היה להעתיק ממנו כתובת פעילה. אין להכניס מפתחות סודיים לקובץ הזה.
+4. שמור את `READ_KEY` הקיים ב־Cloudflare. אין צורך להחליפו. הקפד ש־`ALLOWED_ORIGIN` כולל את מקור האתר אם הגבלת אותו.
+5. העלה את כל הקבצים המעודכנים ל־GitHub Pages, כולל `assets` ו־`config.js`. אין להעלות `node_modules`, קובצי `.env`, `.dev.vars` או גיבויים.
+6. כדי להוסיף metadata וסטטוס שידור, הרץ שוב את `scripts/subscribe.mjs` עם פרטי אפליקציית Kick שמוגדר בה ה־webhook. הסקריפט לא יוצר הרשמות כפולות. כתובת ה־webhook נשארת כתובת ה־Worker עם `/webhook`.
+7. התחבר בדשבורד, שלח הודעת מוד אמיתית, ובדוק שמספר ההודעות גדל פעם אחת. בדוק Connections ואירוע אחרון. איסוף אימוטים ותוכן הודעה מתחיל מרגע השדרוג: **אין טקסט או אימוטים ישנים במסד v4 לשחזר**.
 
-## מידע חשוב
-- GitHub Pages לבדו אינו יכול לקבל webhooks או לשמור נתונים בענן. Worker + D1 נדרשים. אין צורך להשאיר את המחשב פתוח לאחר ההתקנה. חלים מגבלות/תמחור Cloudflare ו-Kick; בדוק מכסות, זמינות ותנאי שימוש. אין הבטחת 100% רציפות. אם המשלוחים מפסיקים, בדוק `npx wrangler tail` והרשמה מחדש לפי הצורך. Kick עשויה לבטל הרשמות בעקבות כשלי webhook.
-- הספירה מתחילה רק מרגע קבלת אירועים חדשים, ולא לפני 28.11.2026 בשעה 01:38 (שעון ישראל). השתמש במסד החדש והריק odedsvr-modstats-v2; אין יבוא היסטוריה. היום הוא יום קלנדרי מקומי; שבוע הוא היום ו-6 הימים הקודמים. אפשר לבחור היום, 7 ימים, 30 ימים, חודש נוכחי או יום ספציפי. גרף הבאנים משתמש בחודש קלנדרי נפרד. שעות מקובצות לפי שעת ישראל. ההודעות הן הודעות בערוץ ODEDSVR בלבד.
-- באן קבוע נבדל מטיימאאוט לפי `metadata.expires_at` של Kick. לא נמדדים unban, מחיקת הודעה, זמן צפייה או נוכחות; אין להסיק מהם פעילות כוללת. הממשק מסמן נתונים חסרים לפני חיבור, ומציג מועד תחילת האיסוף והאירוע האחרון. Last event אינו הוכחה להמשכיות האיסוף.
-- אין רשימת שמות קבועה. הודעה עם `sender.identity.badges[].type = moderator` מוסיפה את המשתמש אוטומטית לפי Kick user ID. הודעה מאוחרת יותר עם מערך תגים תקין ללא תג מוד מעבירה אותו ל-Former Mods ורושמת Unmod History. אם התג חוזר, נרשם Remod detected. הודעות ללא מידע על תגים אינן משנות סטטוס. שעת הגילוי היא שעת ההודעה, לא שעת הסרת התפקיד בפועל. אם התג מוסתר או Kick מחזירה מידע חלקי, ייתכן שהגילוי אינו משקף הרשאה בפועל. משתמש שלא כותב לא יתגלה, וגם הסרת מוד לא תתגלה עד הודעה נוספת. אירועים שמגיעים בסדר שגוי לא מחזירים את הסטטוס אחורה; היסטוריית המעברים עשויה להיות חלקית. סטטיסטיקות קודמות נשמרות, ורק הודעות עם תג מוד נספרות. בעל הערוץ אינו נכלל.
-- השתמש במסד החדש v2 כדי להתחיל ריק, ללא רשימה קבועה. אם כבר התקנת את הגרסה הישנה, שנה את כתובת ה-webhook ל-Worker החדש ובדוק הרשמות קיימות. המידע הקודם אינו מועתק. אפשר להסיר את ה-Worker הישן רק לאחר בדיקת החיבור החדש.
-- פעולות באן/טיימאאוט של מי שעדיין לא זוהה כמוד נשמרות ומופיעות לאחר שהתג שלו זוהה. זמינות ומכסות: הערוץ עשוי לייצר הרבה אירועים, גם מצופים רגילים; מסד הנתונים וה-Worker עשויים לדרוש מסלול בתשלום. הגדר התראות שימוש ובדוק רציפות.
-- שמור גישה למשתמשים מורשים בלבד; מפתח הקריאה נשמר בזיכרון הדף בלבד עד יציאה או רענון. כתובת ה-Worker מוגדרת פעם אחת בקוד האתר. אפשר לסובב אותו באמצעות `npx wrangler secret put READ_KEY`. אין סודות בריפו. הגדר מדיניות שמירת נתונים שמתאימה לערוץ ומחק נתונים ישנים לפי הצורך.
-- האתר עצמאי, עיצוב בהשראת KickLogz, לא שכפול ולא שירות רשמי.
-- תיעוד: https://docs.kick.com/events/introduction ; https://github.com/KickEngineering/KickDevDocs/blob/main/events/event-types.md ; https://developers.cloudflare.com/d1/ ; https://docs.github.com/en/pages
+## התקנה חדשה
 
-## Dashboard
-- Unmod History: first observed badge removal and restoration, with detection timestamps and current observed status.
-- All Moderators: filter current, former or all discovered; historical counts stay intact.
-- Monthly Ban Count: permanent bans by default, with separate timeout and combined views; select calendar month.
-- Most Active Moderators: rank by messages in the chosen period; show top 10 or all discovered moderators; switch between current and former.
-- Ban History: all recorded actions from activation, filtered by moderator or type, 50 per page. Scheduled expiry is not a confirmed unban time.
-- Hourly Chat Activity: use the selected chat period and optionally select a specific moderator.
+צריך Node.js 22.13 ומעלה לבדיקות (Node 24 מומלץ), חשבון Cloudflare, אפליקציית Kick עם webhooks, ואת קוד הכניסה שבחרת.
+
+```sh
+npm install
+npx wrangler login
+npx wrangler d1 create odedsvr-modstats-v2
+```
+
+הדבק `database_id` לתוך `wrangler.toml`, ואז:
+
+```sh
+npx wrangler d1 execute odedsvr-modstats-v2 --remote --file=worker/schema.sql
+npx wrangler secret put READ_KEY
+npx wrangler deploy
+```
+
+הגדר ב־Kick Developer את כתובת ה־Worker + `/webhook`. קוד הגישה צריך להיות ארוך ופרטי ואינו סיסמת Kick. הגדר את הכתובת הציבורית ב־`config.js`.
+
+PowerShell, במחשב שלך בלבד:
+
+```powershell
+$env:KICK_CLIENT_ID='YOUR_CLIENT_ID'
+$env:KICK_CLIENT_SECRET='YOUR_CLIENT_SECRET'
+node scripts/subscribe.mjs
+Remove-Item Env:KICK_CLIENT_ID,Env:KICK_CLIENT_SECRET
+```
+
+אם האפליקציה אינה רשאית להירשם לאירועים הדרושים, יש לפעול לפי דרישות ההרשאות של Kick. הסקריפט תומך גם ב־`KICK_USER_ACCESS_TOKEN` שהושג בהליך OAuth מורשה עם `events:subscribe`; הוא אינו יוצר הסכמה או הרשאות אוטומטית. לא שולחים סודות בצ׳אט ולא מכניסים אותם לקוד הדשבורד.
+
+## חיבור audit מורשה
+
+קרא `docs/AUDIT-CONNECTION.md`. הפעלת `INGEST_KEY` מאפשרת קליטה — היא אינה יוצרת מקור נתונים. אפשר להשאיר את החיבור כבוי וכל סטטיסטיקות ההודעות והבאנים ימשיכו לפעול. פעולות ללא זהות נשמרות כ־Unknown actor ומוצגות בהיסטוריה, בלי להיכנס לדירוג. פעולות של ID שטרם זוהה מהתג יופיעו בדירוג רק לאחר גילויו כמוד.
+
+## פיתוח ובדיקות
+
+```sh
+npm test
+node scripts/build.mjs
+```
+
+`assets/bundle.js` נוצר ממודולי המקור ללא תלות בשרת או CDN, כך שאפשר לפתוח את הקובץ ישירות. אחרי כל עריכה ב־`assets/app.js`, ב־`assets/charts.js` או ב־`assets/demo.js` יש להריץ build. גרפי SVG/HTML אינם תלויים ב־Chart.js. תמונות Kick emotes נטענות מה־CDN של Kick; יש שם גם כיתוב כשאין תמונה.
+
+## גבולות הנתונים
+
+- הודעות רגילות של צופים אינן נשמרות. נשמר תוכן של הודעות עם תג מוד בלבד, ונתוני פעולות שהמקור המורשה מספק.
+- תג חסר/לא תקין אינו משנה סטטוס. מערך תגים תקין ללא moderator אצל מי שכבר זוהה רושם Unmod. הזמן הוא זמן ההודעה, לא רגע ההסרה. אירועים מאוחרים אינם מחזירים את הסטטוס אחורה.
+- ספירות v4 נשמרות עם תחילת האיסוף המקורית `2026-11-27T23:38:00Z`. מטא־נתוני v5 מבהירים ממתי יש כיסוי לטקסט ואימוטים. לא ניתן להשלים ימים שבהם לא נשלחו אירועים.
+- כל פילטרי התאריך הם ימי לוח לפי Asia/Jerusalem; סיכומים, היסטוריות וגרפים משתמשים באותו טווח. Unmod History ו־Channel snapshots הם all-time ומסומנים כך.
+- פרדיקשנים וסקרים נספרים לפי אירועי יצירה, לא לפי כל שינוי מצב. זהות היוצר נלקחת מאירוע יצירה אם התקבל; פותר הפרדיקשן עשוי להיות אדם אחר.
+- היסטוריית audit מציגה **אירועים**. פרדיקשן עם כמה פעולות עשוי להופיע בכמה שורות; Details מאגד אותן לפי `entity_id`.
+- נתוני Stream status ואירוע אחרון הם התצפית האחרונה, ולא ניטור המבטיח חיבור רציף או סטטוס שידור נוכחי.
+- יש להגדיר מכסות ושמירת נתונים לפי צורכי הערוץ; במסד עמוס ייתכן צורך במסלול בתשלום. Kick עלולה להסיר הרשמות אחרי כשלי delivery. אין מנגנון OAuth/חידוש הרשמות אוטומטי בחבילה.
+- READ_KEY מקנה קריאה; INGEST_KEY מקנה הזנת audit. אין לשתף אותם זה עם זה או לפרסם אותם. לא מכניסים עוגיות session ל־README או ל־GitHub.
+
+## מקורות שנבדקו
+
+- KickLogz reference: https://kicklogz.com/streamer/odedsvr#last-30-days-stats
+- Kick payloads: https://github.com/KickEngineering/KickDevDocs/blob/main/events/event-types.md
+- Kick webhook setup: https://docs.kick.com/events/introduction
+- Kick webhook signatures: https://github.com/KickEngineering/KickDevDocs/blob/main/events/webhook-security.md
+- Kick Mod Actions Feed: https://help.kick.com/en/articles/10162074-moderation-features-guide
+- Cloudflare D1: https://developers.cloudflare.com/d1/
+
+עיצוב בהשראת KickLogz, עבור דשבורד עצמאי של ODEDSVR. הפרויקט אינו קשור רשמית ל־Kick או ל־KickLogz.

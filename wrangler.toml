@@ -4,7 +4,8 @@ compatibility_date = "2025-11-01"
 [vars]
 TIMEZONE = "Asia/Jerusalem"
 ALLOWED_ORIGIN = "*"
-# Replace database_id with the UUID returned by wrangler d1 create.
+# Upgrade: copy the database_id from your ACTIVE v4 config; keep the existing database.
+# Fresh install only: use the UUID returned by wrangler d1 create.
 [[d1_databases]]
 binding = "DB"
 database_name = "odedsvr-modstats-v2"
