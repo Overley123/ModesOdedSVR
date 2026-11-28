@@ -8,4 +8,4 @@ ALLOWED_ORIGIN = "*"
 [[d1_databases]]
 binding = "DB"
 database_name = "odedsvr-modstats-v2"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "c8c4885f-f100-4626-bae7-c323afa65bf6"
