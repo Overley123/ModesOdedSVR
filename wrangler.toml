@@ -1,0 +1,11 @@
+name = "odedsvr-modstats-v2"
+main = "worker/index.js"
+compatibility_date = "2025-11-01"
+[vars]
+TIMEZONE = "Asia/Jerusalem"
+ALLOWED_ORIGIN = "*"
+# Replace database_id with the UUID returned by wrangler d1 create.
+[[d1_databases]]
+binding = "DB"
+database_name = "odedsvr-modstats-v2"
+database_id = "REPLACE_WITH_DATABASE_ID"
